@@ -1,0 +1,9 @@
+,Sitio A (ug/m3),Sitio B (ug/m3),Sitio A (%),Sitio B (%)
+"F1 - Polvo/suelo resuspendido (Ca2+, Fe, EC)",3.632,10.723,6.554,18.765
+"F2 - Combustion/aerosol clorado (Cl-, K+, EC, OC, Pb)",12.936,17.936,23.346,31.388
+F3 - Sulfato secundario (SO42-),6.869,8.803,12.396,15.405
+"F4 - Nitrato amonio secundario (NO3-, NH4+)",10.831,8.519,19.548,14.908
+"F5 - Vehicular/combustion fosil (coroneno, piceno, EC)",7.012,2.157,12.655,3.776
+"F6 - Industrial/metales (Ti, Fe, V, Mn, Zn, Pb)",4.587,3.849,8.278,6.736
+"F7 - Quema de biomasa + vehicular (PAH, levoglucosano, hopanos)",9.543,5.156,17.222,9.023
+TOTAL PM2.5 modelado,55.41,57.144,100.0,100.0
