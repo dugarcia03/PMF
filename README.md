@@ -90,10 +90,33 @@ Los valores negativos (ruido del modelo) se fijan en 0.
   y **quema de biomasa/vehicular (17%)**.
 - Las fuentes de **combustión orgánica** (F5 + F7) pesan mucho más en A (30%) que en B (13%).
 
+## Validación de la incertidumbre de la solución
+
+EPA PMF se validó con tres herramientas de error (todas en los archivos output):
+
+- **BS (Bootstrap):** 20 remuestreos. El mapeo bootstrap→factor base
+  (`figuras/mapeo_bootstrap.png`) muestra una diagonal alta: F1 (20/20),
+  F4/F6/F7 (19/20), F3 (18/20) son muy estables; **F2 (13/20) y F5 (11/20)**
+  son los factores menos robustos (se confunden parcialmente entre sí).
+- **DISP (Displacement):** sin intercambios de factores (dQ máximo = −0.006,
+  todo en el primer bloque). La solución no cae en un mínimo local.
+- **IC 90% bootstrap** de la masa de PM2.5 por factor en `figuras/incertidumbre_PM25.png`:
+  F3 y F4 tienen bandas estrechas (bien determinados); F2 y F7 son más amplias.
+
+El ajuste por especie (`figuras/ajuste_Q_por_especie.png`) usa Q(true)/Qexp:
+las especies con mejor ajuste son SO₄²⁻, V, Ni y PM2.5; **NO₃⁻ (Q/Qexp ≈ 23)**
+es la peor modelada, seguida de Na⁺, NH₄⁺ y Ti.
+
 ## Figuras generadas (`figuras/`)
 
+**Fuentes y contribuciones**
 - `perfiles_especies.png` — fingerprint: % de cada especie explicado por cada factor.
 - `perfil_concentracion.png` — concentración de especie por factor (escala log).
 - `contribucion_PM25_sitio.png` — contribución media (µg/m³) por fuente y sitio.
 - `aporte_porcentual_sitio.png` — reparto porcentual (pie) por sitio.
 - `series_temporales_sitio_A.png` / `_B.png` — evolución diaria por fuente.
+
+**Incertidumbre y diagnóstico**
+- `incertidumbre_PM25.png` — masa de PM2.5 por fuente con IC 90% bootstrap y rango DISP.
+- `mapeo_bootstrap.png` — heatmap de estabilidad de la solución (bootstrap→base).
+- `ajuste_Q_por_especie.png` — Q(true)/Qexp por especie (calidad del ajuste).

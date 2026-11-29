@@ -219,6 +219,116 @@ def fig_series_temporales(abs_df, factores):
 
 
 # ===========================================================================
+# 4. INCERTIDUMBRE Y DIAGNOSTICOS (bootstrap, DISP, residuales, Q)
+# ===========================================================================
+# Matriz de mapeo bootstrap -> factor base (de Output-diagnostics / Output-profile-boot).
+# Fila i = cuantas de las 20 corridas bootstrap mapearon al factor base j.
+# La diagonal alta indica una solucion estable.
+MAPEO_BOOT = np.array([
+    [20, 0,  0,  0,  0,  0,  0],
+    [1, 13,  0,  2,  1,  2,  1],
+    [1,  0, 18,  0,  1,  0,  0],
+    [1,  0,  0, 19,  0,  0,  0],
+    [0,  3,  1,  2, 11,  0,  3],
+    [0,  0,  0,  0,  1, 19,  0],
+    [0,  0,  0,  0,  0,  1, 19],
+])
+
+
+def leer_incertidumbre(ruta):
+    """Lee la tabla con base run, percentiles bootstrap y rango DISP del PM2.5 por factor."""
+    return pd.read_csv(ruta).set_index("Factor")
+
+
+def fig_incertidumbre_pm25(unc, factores):
+    """
+    PM2.5 aportado por cada factor en el perfil, con:
+      - barra de error = IC 90% bootstrap (5th-95th)
+      - rango DISP (min-max desplazamiento) como marcadores.
+    Muestra la robustez de la masa atribuida a cada fuente.
+    """
+    fig, ax = plt.subplots(figsize=(12, 6))
+    x = np.arange(len(factores))
+    base = unc.loc[factores, "Base"].values
+    lo = base - unc.loc[factores, "BS_5th"].values
+    hi = unc.loc[factores, "BS_95th"].values - base
+    ax.bar(x, base, color="#6ea8c7", label="Base Run #15 (PM2.5 en perfil)")
+    ax.errorbar(x, base, yerr=[lo, hi], fmt="none", ecolor="black",
+                capsize=5, lw=1.5, label="IC 90% bootstrap (5th-95th)")
+    ax.plot(x, unc.loc[factores, "DISP_min"].values, "v", color="darkred",
+            ms=8, label="DISP min")
+    ax.plot(x, unc.loc[factores, "DISP_max"].values, "^", color="darkgreen",
+            ms=8, label="DISP max")
+    ax.set_xticks(x)
+    ax.set_xticklabels([NOMBRES_FUENTES.get(f, f) for f in factores],
+                       rotation=30, ha="right", fontsize=8)
+    ax.set_ylabel("PM2.5 en el perfil del factor (ug/m3)")
+    ax.set_title("Incertidumbre de la masa de PM2.5 por fuente (bootstrap + DISP)")
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    ruta = os.path.join(FIG_DIR, "incertidumbre_PM25.png")
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+    return ruta
+
+
+def fig_mapeo_bootstrap(factores):
+    """Heatmap del mapeo bootstrap->factor base (estabilidad de la solucion)."""
+    fig, ax = plt.subplots(figsize=(8, 7))
+    im = ax.imshow(MAPEO_BOOT, cmap="YlGnBu", vmin=0, vmax=20)
+    ax.set_xticks(np.arange(len(factores)))
+    ax.set_yticks(np.arange(len(factores)))
+    ax.set_xticklabels([f"F{i+1}" for i in range(len(factores))])
+    ax.set_yticklabels([f"Boot F{i+1}" for i in range(len(factores))])
+    ax.set_xlabel("Factor base")
+    ax.set_ylabel("Factor bootstrap")
+    for i in range(len(factores)):
+        for j in range(len(factores)):
+            v = MAPEO_BOOT[i, j]
+            ax.text(j, i, str(v), ha="center", va="center",
+                    color="white" if v > 10 else "black", fontsize=10)
+    ax.set_title("Mapeo bootstrap -> factor base (de 20 corridas)\nDiagonal alta = solucion estable")
+    fig.colorbar(im, ax=ax, label="N de corridas bootstrap mapeadas")
+    fig.tight_layout()
+    ruta = os.path.join(FIG_DIR, "mapeo_bootstrap.png")
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+    return ruta
+
+
+def fig_q_por_especie(ruta_residuales):
+    """
+    Lee la ultima fila (Q(true)/Qexp por especie) de los residuales escalados
+    y grafica el ajuste del modelo por especie. Valores altos = especie peor modelada.
+    """
+    with open(ruta_residuales, encoding="utf-8", errors="ignore") as fh:
+        lineas = fh.readlines()
+    # Encabezado del bloque de residuales escalados (tiene las especies)
+    hdr = next(l for l in lineas if l.startswith("Base_Run,Sample_IDs,PM2.5"))
+    especies = [c.strip() for c in hdr.strip().split(",")[2:] if c.strip() and c.strip() != "Q(true)/Qexp"]
+    qline = next(l for l in lineas if "Q(true)/Qexp:" in l)
+    vals = [float(v) for v in qline.strip().split(",")[2:] if v.strip()]
+    n = min(len(especies), len(vals))
+    especies, vals = especies[:n], vals[:n]
+
+    fig, ax = plt.subplots(figsize=(14, 6))
+    x = np.arange(n)
+    colores = ["#c0392b" if v > 5 else "#2980b9" for v in vals]
+    ax.bar(x, vals, color=colores)
+    ax.axhline(1.0, color="gray", ls="--", lw=1, label="Q/Qexp = 1 (ajuste ideal)")
+    ax.set_xticks(x)
+    ax.set_xticklabels(especies, rotation=90, fontsize=7)
+    ax.set_ylabel("Q(true)/Qexp por especie")
+    ax.set_title("Ajuste del modelo por especie (rojo = Q/Qexp > 5, peor modelada)")
+    ax.legend()
+    fig.tight_layout()
+    ruta = os.path.join(FIG_DIR, "ajuste_Q_por_especie.png")
+    fig.savefig(ruta, dpi=150)
+    plt.close(fig)
+    return ruta
+
+
+# ===========================================================================
 # MAIN
 # ===========================================================================
 def main():
@@ -237,6 +347,17 @@ def main():
     r4 = fig_pie_por_sitio(medias, factores)
     r5 = fig_series_temporales(abs_df, factores)
 
+    # --- Incertidumbre y diagnosticos ---
+    extra = []
+    ruta_unc = os.path.join(OUT_DIR, "incertidumbre_PM25.csv")
+    if os.path.exists(ruta_unc):
+        unc = leer_incertidumbre(ruta_unc)
+        extra.append(fig_incertidumbre_pm25(unc, factores))
+    extra.append(fig_mapeo_bootstrap(factores))
+    ruta_res = os.path.join(OUT_DIR, "Output-residuals.csv")
+    if os.path.exists(ruta_res):
+        extra.append(fig_q_por_especie(ruta_res))
+
     # --- Tabla resumen: contribucion media (ug/m3) y % por sitio ---
     resumen = medias.T.copy()
     resumen.index = [NOMBRES_FUENTES.get(f, f) for f in factores]
@@ -253,7 +374,7 @@ def main():
         print(resumen.round(2))
 
     print("\nFiguras generadas:")
-    for r in [r1, r2, r3, r4, *r5]:
+    for r in [r1, r2, r3, r4, *r5, *extra]:
         print("  -", os.path.relpath(r, BASE))
     print("  -", os.path.relpath(ruta_resumen, BASE))
 
