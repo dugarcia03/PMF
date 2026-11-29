@@ -14,12 +14,24 @@ para identificar y cuantificar las fuentes de PM2.5 en dos sitios (**A** y **B**
 python3 -m venv .venv
 .venv/bin/pip install pandas matplotlib numpy
 
-# 2. Ejecutar el análisis
+# 2. Analizar los resultados de PMF (fuentes, contribuciones, diagnósticos)
 .venv/bin/python analizar_pmf.py
+
+# 3. (Opcional) Validar la incertidumbre de entrada sobre los datos crudos
+#    Coloca primero tus CSV reales en data/ (ver nota más abajo):
+#      data/PMF_concentracion_PM25.csv
+#      data/PMF_incertidumbre_PM25.csv
+.venv/bin/python validar_incertidumbre.py
 ```
 
-El script lee los archivos de salida de PMF en `outputs/` y genera las figuras
-en `figuras/` más la tabla `outputs/resumen_contribuciones.csv`.
+`analizar_pmf.py` lee las salidas de PMF en `outputs/` y genera las figuras de
+fuentes/contribuciones/diagnóstico. `validar_incertidumbre.py` trabaja sobre los
+datos de entrada (antes de PMF) y valida el cálculo de incertidumbre.
+
+> **Datos crudos:** en `data/` se incluyen solo los archivos `*.SAMPLE.csv`
+> (3 filas, como referencia de formato). Copia tus datasets completos de 130
+> muestras con los nombres `PMF_concentracion_PM25.csv` y
+> `PMF_incertidumbre_PM25.csv` para correr la validación con todos los datos.
 
 ## Archivos
 
@@ -30,7 +42,7 @@ en `figuras/` más la tabla `outputs/resumen_contribuciones.csv`.
 | `outputs/resumen_contribuciones.csv` | Contribución media al PM2.5 por fuente y sitio (µg/m³ y %) |
 | `analizar_pmf.py` | Script de lectura, cálculo y graficación |
 
-## Metodología de la estimación de incertidumbre (contexto)
+## Estimación y validación de la incertidumbre de entrada
 
 La incertidumbre de entrada a PMF se calcula con las fórmulas estándar EPA
 (Polissar et al.), a partir del límite de detección (MDL) y la fracción de error:
@@ -38,9 +50,20 @@ La incertidumbre de entrada a PMF se calcula con las fórmulas estándar EPA
 - Si `concentración ≤ MDL`:  `Unc = (5/6) × MDL`
 - Si `concentración > MDL`:   `Unc = sqrt( (fracción_error × concentración)² + (0.5 × MDL)² )`
 
-Las especies se clasifican por su relación señal/ruido (S/N):
-**Strong** (S/N alto), **Weak** (S/N bajo, incertidumbre triplicada) y
-**Bad** (excluida). En esta corrida: V, Ni y PM2.5 fueron *Weak*, y Cu *Bad*.
+`validar_incertidumbre.py` hace tres cosas sobre los datos crudos:
+
+1. **Reconstruye** el MDL y la fracción de error por especie a partir de los pares
+   (concentración, incertidumbre): el MDL sale de las muestras bajo detección
+   (`Unc = 5/6·MDL`), y la fracción de error se ajusta con las muestras altas.
+2. **Recalcula** la incertidumbre con la fórmula EPA y la compara con el archivo
+   de PMF (figura de paridad + error relativo) → valida que el cálculo es correcto.
+3. **Clasifica** cada especie por su relación señal/ruido (S/N):
+   **Strong** (S/N ≥ 2), **Weak** (0.5 ≤ S/N < 2, incertidumbre triplicada) y
+   **Bad** (S/N < 2 o sin señal, excluida).
+
+El resultado reproduce la clasificación de EPA: **Cu → Bad** (S/N ≈ 0.1, valor de
+incertidumbre plano de 0.022), **V y Ni → Weak** (S/N ≈ 0.6–0.7), y PM2.5 marcada
+*Weak* por convención (para no forzar el cierre de masa). El resto son *Strong*.
 
 ## Cálculo de la contribución absoluta al PM2.5
 
@@ -120,3 +143,7 @@ es la peor modelada, seguida de Na⁺, NH₄⁺ y Ti.
 - `incertidumbre_PM25.png` — masa de PM2.5 por fuente con IC 90% bootstrap y rango DISP.
 - `mapeo_bootstrap.png` — heatmap de estabilidad de la solución (bootstrap→base).
 - `ajuste_Q_por_especie.png` — Q(true)/Qexp por especie (calidad del ajuste).
+- `validacion_incertidumbre.png` *(tras correr `validar_incertidumbre.py`)* — paridad
+  Unc recalculada vs. PMF y error relativo de la fórmula EPA.
+- `senal_ruido_SN.png` *(tras correr `validar_incertidumbre.py`)* — S/N por especie
+  con clasificación Strong/Weak/Bad.

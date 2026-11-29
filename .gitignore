@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# Datos crudos completos (añádelos localmente; se versionan solo los *.SAMPLE.csv)
+data/PMF_concentracion_PM25.csv
+data/PMF_incertidumbre_PM25.csv
