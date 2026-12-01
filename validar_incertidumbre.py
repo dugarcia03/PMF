@@ -156,7 +156,13 @@ def fig_sn(sn, cat):
     ax.axhline(0.5, color="gray", ls=":", lw=1, label="Umbral Weak (S/N=0.5)")
     ax.set_yscale("symlog")
     ax.set_xticks(x)
-    ax.set_xticklabels(orden.index, rotation=90, fontsize=7)
+    _abrev = {
+        "17a(H)-22-29-30-trisnorhopane": "Trisnorhopano",
+        "17b(H)-21a(H)-30-norhopane": "Norhopano",
+        "Chrysene": "CHR", "Benzo(b)fluoranthene": "BbF",
+        "Benzo(a)pyrene": "BaP", "Picene": "PIC", "Coronene": "COR",
+    }
+    ax.set_xticklabels([_abrev.get(s, s) for s in orden.index], rotation=90, fontsize=7)
     ax.set_ylabel("Relacion senal/ruido (S/N)")
     ax.set_title("S/N por especie y clasificacion (verde=Strong, naranja=Weak, rojo=Bad)")
     ax.legend()

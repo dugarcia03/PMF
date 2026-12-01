@@ -49,6 +49,23 @@ NOMBRES_FUENTES = {
     "Factor 7": "Factor 7",
 }
 
+# Abreviaturas SOLO para el eje de las figuras (los datos conservan el nombre completo).
+# HAP: acronimos estandar; hopanos: forma corta descriptiva.
+ABREV = {
+    "17a(H)-22-29-30-trisnorhopane": "Trisnorhopano",
+    "17b(H)-21a(H)-30-norhopane": "Norhopano",
+    "Chrysene": "CHR",
+    "Benzo(b)fluoranthene": "BbF",
+    "Benzo(a)pyrene": "BaP",
+    "Picene": "PIC",
+    "Coronene": "COR",
+}
+
+
+def etiquetas(especies):
+    """Devuelve la lista de nombres de especie con las abreviaturas aplicadas."""
+    return [ABREV.get(sp, sp) for sp in especies]
+
 
 # ===========================================================================
 # 1. LECTURA DE LOS ARCHIVOS DE SALIDA
@@ -115,7 +132,7 @@ def fig_perfil_porcentual(perfiles, factores):
         ax.bar(x, vals, bottom=abajo, label=NOMBRES_FUENTES.get(f, f), color=cmap(i))
         abajo += vals
     ax.set_xticks(x)
-    ax.set_xticklabels(especies, rotation=90, fontsize=7)
+    ax.set_xticklabels(etiquetas(especies), rotation=90, fontsize=7)
     ax.set_ylabel("% de la especie explicado por el factor")
     ax.set_title("Perfil de fuentes: aporte porcentual de cada factor a cada especie")
     ax.legend(bbox_to_anchor=(1.01, 1), loc="upper left", fontsize=8)
@@ -152,7 +169,7 @@ def fig_perfil_concentracion(perfiles, factores):
         ax2.set_ylabel("% especie", fontsize=8, color="#c00000")
         ax2.tick_params(axis="y", labelcolor="#c00000", labelsize=7)
     axes[-1].set_xticks(x)
-    axes[-1].set_xticklabels(especies, rotation=90, fontsize=7)
+    axes[-1].set_xticklabels(etiquetas(especies), rotation=90, fontsize=7)
     fig.suptitle("Perfil por factor: concentracion (barras) y % de la especie (puntos)", y=0.997)
     fig.tight_layout()
     ruta = os.path.join(FIG_DIR, "perfil_concentracion.png")
@@ -182,7 +199,7 @@ def fig_perfil_individual(perfiles, factores):
         ax1.set_ylabel("Concentracion de la especie (ug/m3)", color="#4472c4")
         ax1.tick_params(axis="y", labelcolor="#4472c4")
         ax1.set_xticks(x)
-        ax1.set_xticklabels(especies, rotation=90, fontsize=7)
+        ax1.set_xticklabels(etiquetas(especies), rotation=90, fontsize=7)
 
         ax2 = ax1.twinx()
         ax2.plot(x, pct[f].fillna(0).values, "o", color="#c00000", ms=5,
@@ -369,7 +386,7 @@ def fig_q_por_especie(ruta_residuales):
     ax.bar(x, vals, color=colores)
     ax.axhline(1.0, color="gray", ls="--", lw=1, label="Q/Qexp = 1 (ajuste ideal)")
     ax.set_xticks(x)
-    ax.set_xticklabels(especies, rotation=90, fontsize=7)
+    ax.set_xticklabels(etiquetas(especies), rotation=90, fontsize=7)
     ax.set_ylabel("Q(true)/Qexp por especie")
     ax.set_title("Ajuste del modelo por especie (rojo = Q/Qexp > 5, peor modelada)")
     ax.legend()
