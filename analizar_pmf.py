@@ -38,14 +38,15 @@ N_FACTORES = 7
 # Nombres tentativos de las fuentes, deducidos del perfil de especies.
 # EDITALOS segun tu interpretacion (marcadores quimicos de cada factor).
 # ---------------------------------------------------------------------------
+# Nombres neutros, tal como los entrega EPA PMF (sin interpretacion de fuente).
 NOMBRES_FUENTES = {
-    "Factor 1": "F1 - Polvo/suelo resuspendido (Ca2+, Fe, EC)",
-    "Factor 2": "F2 - Combustion/aerosol clorado (Cl-, K+, EC, OC, Pb)",
-    "Factor 3": "F3 - Sulfato secundario (SO42-)",
-    "Factor 4": "F4 - Nitrato amonio secundario (NO3-, NH4+)",
-    "Factor 5": "F5 - Vehicular/combustion fosil (coroneno, piceno, EC)",
-    "Factor 6": "F6 - Industrial/metales (Ti, Fe, V, Mn, Zn, Pb)",
-    "Factor 7": "F7 - Quema de biomasa + vehicular (PAH, levoglucosano, hopanos)",
+    "Factor 1": "Factor 1",
+    "Factor 2": "Factor 2",
+    "Factor 3": "Factor 3",
+    "Factor 4": "Factor 4",
+    "Factor 5": "Factor 5",
+    "Factor 6": "Factor 6",
+    "Factor 7": "Factor 7",
 }
 
 
@@ -147,6 +148,46 @@ def fig_perfil_concentracion(perfiles, factores):
     fig.savefig(ruta, dpi=150)
     plt.close(fig)
     return ruta
+
+
+def fig_perfil_individual(perfiles, factores):
+    """
+    Una figura por cada factor (estilo EPA PMF):
+      - barras: concentracion de la especie en el perfil (ug/m3, eje izq, escala log)
+      - puntos: % de la especie explicado por ese factor (eje der)
+    Nombra los archivos factor_1.png ... factor_7.png.
+    """
+    pct = perfiles.div(perfiles.sum(axis=1).replace(0, np.nan), axis=0) * 100
+    especies = perfiles.index.tolist()
+    x = np.arange(len(especies))
+    rutas = []
+    for i, f in enumerate(factores):
+        fig, ax1 = plt.subplots(figsize=(13, 5))
+        conc = perfiles[f].values.copy()
+        conc_plot = conc.copy()
+        conc_plot[conc_plot <= 0] = np.nan
+        ax1.bar(x, conc_plot, color="#4472c4", width=0.7, label="Concentracion (ug/m3)")
+        ax1.set_yscale("log")
+        ax1.set_ylabel("Concentracion de la especie (ug/m3)", color="#4472c4")
+        ax1.tick_params(axis="y", labelcolor="#4472c4")
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(especies, rotation=90, fontsize=7)
+
+        ax2 = ax1.twinx()
+        ax2.plot(x, pct[f].fillna(0).values, "o", color="#c00000", ms=5,
+                 label="% de la especie")
+        ax2.set_ylabel("% de la especie explicado por el factor", color="#c00000")
+        ax2.tick_params(axis="y", labelcolor="#c00000")
+        ax2.set_ylim(0, 100)
+
+        ax1.set_title(f"Perfil de {NOMBRES_FUENTES.get(f, f)} (Base Run #15)")
+        fig.tight_layout()
+        num = f.split()[-1]
+        ruta = os.path.join(FIG_DIR, f"factor_{num}.png")
+        fig.savefig(ruta, dpi=150)
+        plt.close(fig)
+        rutas.append(ruta)
+    return rutas
 
 
 def fig_contribucion_por_sitio(abs_df, factores):
@@ -343,6 +384,7 @@ def main():
     # --- Figuras ---
     r1 = fig_perfil_porcentual(perfiles, factores)
     r2 = fig_perfil_concentracion(perfiles, factores)
+    r_ind = fig_perfil_individual(perfiles, factores)
     r3, medias = fig_contribucion_por_sitio(abs_df, factores)
     r4 = fig_pie_por_sitio(medias, factores)
     r5 = fig_series_temporales(abs_df, factores)
@@ -374,7 +416,7 @@ def main():
         print(resumen.round(2))
 
     print("\nFiguras generadas:")
-    for r in [r1, r2, r3, r4, *r5, *extra]:
+    for r in [r1, r2, *r_ind, r3, r4, *r5, *extra]:
         print("  -", os.path.relpath(r, BASE))
     print("  -", os.path.relpath(ruta_resumen, BASE))
 
