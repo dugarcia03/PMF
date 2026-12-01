@@ -127,22 +127,33 @@ def fig_perfil_porcentual(perfiles, factores):
 
 
 def fig_perfil_concentracion(perfiles, factores):
-    """Un subplot por factor con la concentracion de cada especie (log)."""
+    """
+    Un subplot por factor con, en cada panel:
+      - barras azules: concentracion de la especie en el perfil (ug/m3, eje izq, log)
+      - puntos rojos: % de la especie explicado por ese factor (eje der, 0-100)
+    """
+    pct = perfiles.div(perfiles.sum(axis=1).replace(0, np.nan), axis=0) * 100
     fig, axes = plt.subplots(N_FACTORES, 1, figsize=(14, 3 * N_FACTORES), sharex=True)
     especies = perfiles.index.tolist()
     x = np.arange(len(especies))
-    cmap = plt.get_cmap("tab10")
     for i, f in enumerate(factores):
         ax = axes[i]
         vals = perfiles[f].values.copy()
         vals[vals <= 0] = np.nan
-        ax.bar(x, vals, color=cmap(i))
+        ax.bar(x, vals, color="#4472c4", width=0.7)
         ax.set_yscale("log")
-        ax.set_ylabel("conc.\n(ug/m3)", fontsize=8)
+        ax.set_ylabel("conc.\n(ug/m3)", fontsize=8, color="#4472c4")
+        ax.tick_params(axis="y", labelcolor="#4472c4", labelsize=7)
         ax.set_title(NOMBRES_FUENTES.get(f, f), fontsize=9, loc="left")
+
+        ax2 = ax.twinx()
+        ax2.plot(x, pct[f].fillna(0).values, "o", color="#c00000", ms=4)
+        ax2.set_ylim(0, 100)
+        ax2.set_ylabel("% especie", fontsize=8, color="#c00000")
+        ax2.tick_params(axis="y", labelcolor="#c00000", labelsize=7)
     axes[-1].set_xticks(x)
     axes[-1].set_xticklabels(especies, rotation=90, fontsize=7)
-    fig.suptitle("Perfil de concentracion de especies por factor (escala log)", y=0.995)
+    fig.suptitle("Perfil por factor: concentracion (barras) y % de la especie (puntos)", y=0.997)
     fig.tight_layout()
     ruta = os.path.join(FIG_DIR, "perfil_concentracion.png")
     fig.savefig(ruta, dpi=150)
