@@ -36,8 +36,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE, "data")
-OUT_DIR = os.path.join(BASE, "outputs")
+ROOT = os.path.dirname(BASE)
+DATA_DIR = os.path.join(ROOT, "00_DATOS_ORIGINALES", "datos_entrada")
+OUT_DIR = os.path.join(BASE, "tablas")
 FIG_DIR = os.path.join(BASE, "figuras")
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)

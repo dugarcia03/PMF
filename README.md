@@ -1,149 +1,102 @@
-# Análisis EPA PMF 5.0 — PM2.5 en 2 sitios de muestreo
+# Distribución de fuentes de PM2.5 mediante EPA PMF 5.0
 
-Resultados de la aplicación del modelo **Positive Matrix Factorization (EPA PMF 5.0)**
-para identificar y cuantificar las fuentes de PM2.5 en dos sitios (**A** y **B**).
+Análisis de source apportionment de material particulado fino (PM2.5) en dos
+sitios de muestreo (A y B), con el modelo receptor **EPA PMF 5.0**. El
+repositorio separa de forma explícita **lo que es dato original** (lo que se
+cargó al modelo y las salidas crudas de EPA PMF) de **lo que son resultados
+generados** (figuras y tablas de análisis), y distingue las dos soluciones
+evaluadas: **7 factores** (solución final) y **8 factores** (prueba descartada).
 
-- **Solución:** Base Run #15 (convergente), **7 factores**, 30 especies químicas.
-- **Muestras:** 133 (66 en el sitio A, 67 en el sitio B).
-- **Periodo:** nov–dic 2016 y may–jun 2017.
+---
 
-## Cómo reproducir
+## 📁 Organización del repositorio
+
+```
+PMF/
+│
+├── 00_DATOS_ORIGINALES/            ← TODO lo que se subió (sin modificar)
+│   ├── datos_entrada/              ← matrices de entrada al modelo
+│   │   ├── PMF_concentracion_PM25.csv   (concentraciones, 133 muestras × 31 especies)
+│   │   └── PMF_incertidumbre_PM25.csv   (incertidumbres asociadas)
+│   ├── salida_PMF_7factores/       ← salidas crudas de EPA PMF (solución 7F)
+│   │   ├── Output-profiles.csv          (perfiles de factores)
+│   │   ├── Output-contributions.csv     (contribuciones por muestra)
+│   │   └── Output-residuals.csv         (residuales y Q/Qexp por especie)
+│   └── salida_PMF_8factores/       ← salidas crudas de EPA PMF (solución 8F)
+│       ├── Output_profiles.csv · Output_contributions.csv · Output_residuals.csv
+│       ├── Output_diagnostics.csv       (bootstrap, resumen de corridas)
+│       ├── Output_DISPres1..4.txt · Output_DISPest.dat   (análisis DISP)
+│       └── Output_profile_boot.csv · Output_run_comparison.csv · ...
+│
+├── 01_RESULTADOS_7FACTORES/        ← GENERADO · solución final (Base Run #15)
+│   ├── figuras/                    ← 18 figuras (perfiles, contribuciones, diagnósticos)
+│   ├── tablas/                     ← resúmenes y parámetros calculados
+│   ├── analizar_pmf.py             ← script: perfiles, contribuciones, figuras
+│   └── validar_incertidumbre.py    ← script: validación de incertidumbre y S/N
+│
+├── 02_RESULTADOS_8FACTORES/        ← GENERADO · prueba de 8 factores (Base Run #2)
+│   ├── figuras/                    ← 18 figuras equivalentes para 8 factores
+│   ├── tablas/
+│   ├── analizar_pmf_8f.py
+│   └── validar_incertidumbre_8f.py
+│
+├── informe/                        ← informe técnico por secciones (Markdown)
+└── README.md
+```
+
+> **Regla de lectura:** `00_DATOS_ORIGINALES/` no se modifica (es la fuente).
+> Todo lo de `01_` y `02_` se puede **regenerar** ejecutando los scripts.
+
+---
+
+## ¿Por qué dos soluciones (7 y 8 factores)?
+
+El número de factores es una decisión del usuario. Se evaluaron ambas:
+
+- **8 factores** (`02_`): mejor ajuste numérico (Q/Qexp ≈ 5.4) y separa el sulfato
+  del nitrato, pero genera un factor difuso (nitrato + metales) sin fuente clara
+  y menos estable en bootstrap.
+- **7 factores** (`01_`): ajuste algo mayor (Q/Qexp ≈ 6.6) pero todos los factores
+  son físicamente interpretables.
+
+**Se adoptó la solución de 7 factores** por su mejor equilibrio entre ajuste e
+interpretabilidad. La de 8 se conserva como evidencia de la exploración.
+
+---
+
+## Cómo reproducir los resultados
+
+Desde la raíz del repositorio, con Python 3 y las librerías pandas, numpy y
+matplotlib instaladas:
 
 ```bash
-# 1. Crear entorno e instalar dependencias (una sola vez)
-python3 -m venv .venv
-.venv/bin/pip install pandas matplotlib numpy
+# Solución de 7 factores (final)
+python 01_RESULTADOS_7FACTORES/analizar_pmf.py
+python 01_RESULTADOS_7FACTORES/validar_incertidumbre.py
 
-# 2. Analizar los resultados de PMF (fuentes, contribuciones, diagnósticos)
-.venv/bin/python analizar_pmf.py
-
-# 3. (Opcional) Validar la incertidumbre de entrada sobre los datos crudos
-#    Coloca primero tus CSV reales en data/ (ver nota más abajo):
-#      data/PMF_concentracion_PM25.csv
-#      data/PMF_incertidumbre_PM25.csv
-.venv/bin/python validar_incertidumbre.py
+# Solución de 8 factores (prueba)
+python 02_RESULTADOS_8FACTORES/analizar_pmf_8f.py
+python 02_RESULTADOS_8FACTORES/validar_incertidumbre_8f.py
 ```
 
-`analizar_pmf.py` lee las salidas de PMF en `outputs/` y genera las figuras de
-fuentes/contribuciones/diagnóstico. `validar_incertidumbre.py` trabaja sobre los
-datos de entrada (antes de PMF) y valida el cálculo de incertidumbre.
+Cada script lee las salidas crudas de `00_DATOS_ORIGINALES/` y escribe las
+figuras en `figuras/` y las tablas en `tablas/` de su propia carpeta.
 
-> **Datos crudos:** en `data/` se incluyen solo los archivos `*.SAMPLE.csv`
-> (3 filas, como referencia de formato). Copia tus datasets completos de 130
-> muestras con los nombres `PMF_concentracion_PM25.csv` y
-> `PMF_incertidumbre_PM25.csv` para correr la validación con todos los datos.
+---
 
-## Archivos
+## Resultados principales (solución de 7 factores)
 
-| Archivo | Contenido |
-|---|---|
-| `outputs/Output-profiles.csv` | *Factor Profiles*: concentración (µg/m³) de cada especie en cada factor |
-| `outputs/Output-contributions.csv` | *Factor Contributions*: aporte normalizado (media = 1) por muestra/día |
-| `outputs/resumen_contribuciones.csv` | Contribución media al PM2.5 por fuente y sitio (µg/m³ y %) |
-| `analizar_pmf.py` | Script de lectura, cálculo y graficación |
-
-## Estimación y validación de la incertidumbre de entrada
-
-La incertidumbre de entrada a PMF se calcula con las fórmulas estándar EPA
-(Polissar et al.), a partir del límite de detección (MDL) y la fracción de error:
-
-- Si `concentración ≤ MDL`:  `Unc = (5/6) × MDL`
-- Si `concentración > MDL`:   `Unc = sqrt( (fracción_error × concentración)² + (0.5 × MDL)² )`
-
-`validar_incertidumbre.py` hace tres cosas sobre los datos crudos:
-
-1. **Reconstruye** el MDL y la fracción de error por especie a partir de los pares
-   (concentración, incertidumbre): el MDL sale de las muestras bajo detección
-   (`Unc = 5/6·MDL`), y la fracción de error se ajusta con las muestras altas.
-2. **Recalcula** la incertidumbre con la fórmula EPA y la compara con el archivo
-   de PMF (figura de paridad + error relativo) → valida que el cálculo es correcto.
-3. **Clasifica** cada especie por su relación señal/ruido (S/N):
-   **Strong** (S/N ≥ 2), **Weak** (0.5 ≤ S/N < 2, incertidumbre triplicada) y
-   **Bad** (S/N < 2 o sin señal, excluida).
-
-El resultado reproduce la clasificación de EPA: **Cu → Bad** (S/N ≈ 0.1, valor de
-incertidumbre plano de 0.022), **V y Ni → Weak** (S/N ≈ 0.6–0.7), y PM2.5 marcada
-*Weak* por convención (para no forzar el cierre de masa). El resto son *Strong*.
-
-## Cálculo de la contribución absoluta al PM2.5
-
-Las contribuciones de PMF están normalizadas (media = 1). La masa de PM2.5
-aportada por cada fuente en cada día se obtiene multiplicando la contribución
-normalizada por la concentración de PM2.5 en el perfil de ese factor:
-
-```
-PM2.5_fuente_dia = contribución_normalizada × PM2.5_en_perfil_del_factor
-```
-
-Los valores negativos (ruido del modelo) se fijan en 0.
-
-## Identificación de las 7 fuentes (según especies marcadoras)
-
-| Factor | Fuente asignada | Marcadores dominantes (% de la especie) |
+| Fuente | Sitio A | Sitio B |
 |---|---|---|
-| F1 | Polvo/suelo resuspendido | Ca²⁺ (64%), Fe (28%), C31 |
-| F2 | Combustión / aerosol clorado | Cl⁻ (62%), K⁺ (38%), EC, OC, Pb |
-| F3 | Sulfato secundario | SO₄²⁻ (48%) |
-| F4 | Nitrato-amonio secundario | NH₄⁺ (56%), NO₃⁻ (54%) |
-| F5 | Vehicular / combustión fósil | Coroneno (86%), Piceno (82%), EC |
-| F6 | Industrial / metales | Ti (71%), Fe (56%), V (52%), Mn, Zn, Pb |
-| F7 | Quema de biomasa + vehicular | Benzo(a)pireno (89%), criseno (89%), levoglucosano (66%), hopanos |
+| F1 Polvo de suelo resuspendido | 6.6 % | 18.8 % |
+| F2 Quema de residuos | 23.3 % | 31.4 % |
+| F3 Sulfato secundario | 12.4 % | 15.4 % |
+| F4 Nitrato de amonio secundario | 19.5 % | 14.9 % |
+| F5 Combustión vehicular | 12.7 % | 3.8 % |
+| F6 Industrial / metales | 8.3 % | 6.7 % |
+| F7 Quema de biomasa + vehicular | 17.2 % | 9.0 % |
 
-> **Nota:** los nombres de fuente son interpretativos. Ajústalos en el diccionario
-> `NOMBRES_FUENTES` dentro de `analizar_pmf.py` según tu criterio y la bibliografía.
-
-## Resultados — contribución media al PM2.5 (µg/m³ y %)
-
-| Fuente | Sitio A (µg/m³) | Sitio A (%) | Sitio B (µg/m³) | Sitio B (%) |
-|---|---|---|---|---|
-| F1 Polvo/suelo | 3.63 | 6.6 | 10.72 | 18.8 |
-| F2 Combustión/clorado | 12.94 | 23.3 | 17.94 | 31.4 |
-| F3 Sulfato secundario | 6.87 | 12.4 | 8.80 | 15.4 |
-| F4 Nitrato-amonio | 10.83 | 19.5 | 8.52 | 14.9 |
-| F5 Vehicular/fósil | 7.01 | 12.7 | 2.16 | 3.8 |
-| F6 Industrial/metales | 4.59 | 8.3 | 3.85 | 6.7 |
-| F7 Biomasa+vehicular | 9.54 | 17.2 | 5.16 | 9.0 |
-| **TOTAL PM2.5 modelado** | **55.4** | **100** | **57.1** | **100** |
-
-### Lectura rápida
-
-- Ambos sitios tienen una carga media de PM2.5 modelada similar (**~55–57 µg/m³**).
-- **Sitio B** está más dominado por **combustión/aerosol clorado (31%)** y **polvo (19%)**.
-- **Sitio A** reparte más el aporte: destacan **combustión (23%)**, **nitrato (20%)**
-  y **quema de biomasa/vehicular (17%)**.
-- Las fuentes de **combustión orgánica** (F5 + F7) pesan mucho más en A (30%) que en B (13%).
-
-## Validación de la incertidumbre de la solución
-
-EPA PMF se validó con tres herramientas de error (todas en los archivos output):
-
-- **BS (Bootstrap):** 20 remuestreos. El mapeo bootstrap→factor base
-  (`figuras/mapeo_bootstrap.png`) muestra una diagonal alta: F1 (20/20),
-  F4/F6/F7 (19/20), F3 (18/20) son muy estables; **F2 (13/20) y F5 (11/20)**
-  son los factores menos robustos (se confunden parcialmente entre sí).
-- **DISP (Displacement):** sin intercambios de factores (dQ máximo = −0.006,
-  todo en el primer bloque). La solución no cae en un mínimo local.
-- **IC 90% bootstrap** de la masa de PM2.5 por factor en `figuras/incertidumbre_PM25.png`:
-  F3 y F4 tienen bandas estrechas (bien determinados); F2 y F7 son más amplias.
-
-El ajuste por especie (`figuras/ajuste_Q_por_especie.png`) usa Q(true)/Qexp:
-las especies con mejor ajuste son SO₄²⁻, V, Ni y PM2.5; **NO₃⁻ (Q/Qexp ≈ 23)**
-es la peor modelada, seguida de Na⁺, NH₄⁺ y Ti.
-
-## Figuras generadas (`figuras/`)
-
-**Fuentes y contribuciones**
-- `perfiles_especies.png` — fingerprint: % de cada especie explicado por cada factor.
-- `perfil_concentracion.png` — concentración de especie por factor (escala log).
-- `contribucion_PM25_sitio.png` — contribución media (µg/m³) por fuente y sitio.
-- `aporte_porcentual_sitio.png` — reparto porcentual (pie) por sitio.
-- `series_temporales_sitio_A.png` / `_B.png` — evolución diaria por fuente.
-
-**Incertidumbre y diagnóstico**
-- `incertidumbre_PM25.png` — masa de PM2.5 por fuente con IC 90% bootstrap y rango DISP.
-- `mapeo_bootstrap.png` — heatmap de estabilidad de la solución (bootstrap→base).
-- `ajuste_Q_por_especie.png` — Q(true)/Qexp por especie (calidad del ajuste).
-- `validacion_incertidumbre.png` *(tras correr `validar_incertidumbre.py`)* — paridad
-  Unc recalculada vs. PMF y error relativo de la fórmula EPA.
-- `senal_ruido_SN.png` *(tras correr `validar_incertidumbre.py`)* — S/N por especie
-  con clasificación Strong/Weak/Bad.
+- **Cierre de masa:** 89 % (sitio A) y 94 % (sitio B).
+- La quema de residuos (F2) fue la principal fuente en ambos sitios.
+- Los aerosoles secundarios (sulfato + nitrato) aportaron ~30 % en ambos sitios.
+- El sitio A está más influido por combustión; el sitio B, por polvo de suelo.

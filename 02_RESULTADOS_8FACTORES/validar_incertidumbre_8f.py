@@ -25,9 +25,9 @@ import matplotlib.pyplot as plt
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
-DATA = os.path.join(ROOT, "data")
+DATA = os.path.join(ROOT, "00_DATOS_ORIGINALES", "datos_entrada")
 FIG_DIR = os.path.join(BASE, "figuras")
-OUT_DIR = os.path.join(BASE, "outputs")
+OUT_DIR = os.path.join(BASE, "tablas")
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 

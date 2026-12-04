@@ -28,9 +28,13 @@ matplotlib.use("Agg")  # backend sin pantalla, escribe a archivo
 import matplotlib.pyplot as plt
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.path.join(BASE, "outputs")
+ROOT = os.path.dirname(BASE)
+# Salidas crudas de EPA PMF (7 factores) que subio el usuario:
+CRUDO = os.path.join(ROOT, "00_DATOS_ORIGINALES", "salida_PMF_7factores")
+OUT_DIR = os.path.join(BASE, "tablas")
 FIG_DIR = os.path.join(BASE, "figuras")
 os.makedirs(FIG_DIR, exist_ok=True)
+os.makedirs(OUT_DIR, exist_ok=True)
 
 N_FACTORES = 7
 
@@ -401,8 +405,8 @@ def fig_q_por_especie(ruta_residuales):
 # MAIN
 # ===========================================================================
 def main():
-    perfiles = leer_perfiles(os.path.join(OUT_DIR, "Output-profiles.csv"))
-    contrib, factores = leer_contribuciones(os.path.join(OUT_DIR, "Output-contributions.csv"))
+    perfiles = leer_perfiles(os.path.join(CRUDO, "Output-profiles.csv"))
+    contrib, factores = leer_contribuciones(os.path.join(CRUDO, "Output-contributions.csv"))
 
     print(f"Especies leidas: {len(perfiles)}  |  Factores: {len(factores)}")
     print(f"Muestras: {len(contrib)}  |  Sitios: {sorted(contrib['Sitio'].dropna().unique())}")
@@ -424,7 +428,7 @@ def main():
         unc = leer_incertidumbre(ruta_unc)
         extra.append(fig_incertidumbre_pm25(unc, factores))
     extra.append(fig_mapeo_bootstrap(factores))
-    ruta_res = os.path.join(OUT_DIR, "Output-residuals.csv")
+    ruta_res = os.path.join(CRUDO, "Output-residuals.csv")
     if os.path.exists(ruta_res):
         extra.append(fig_q_por_especie(ruta_res))
 

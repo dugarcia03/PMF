@@ -25,15 +25,18 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(BASE)
+# Salidas crudas de EPA PMF (8 factores) que subio el usuario:
+CRUDO = os.path.join(ROOT, "00_DATOS_ORIGINALES", "salida_PMF_8factores")
 FIG_DIR = os.path.join(BASE, "figuras")
-OUT_DIR = os.path.join(BASE, "outputs")
+OUT_DIR = os.path.join(BASE, "tablas")
 os.makedirs(FIG_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
 N_FACTORES = 8
-PERFILES_FILE = os.path.join(BASE, "Output_profiles.csv")
-CONTRIB_FILE = os.path.join(BASE, "Output_contributions.csv")
-RESID_FILE = os.path.join(BASE, "Output_residuals.csv")
+PERFILES_FILE = os.path.join(CRUDO, "Output_profiles.csv")
+CONTRIB_FILE = os.path.join(CRUDO, "Output_contributions.csv")
+RESID_FILE = os.path.join(CRUDO, "Output_residuals.csv")
 
 # Nombres neutros tal como los entrega EPA PMF (sin interpretacion de fuente).
 NOMBRES_FUENTES = {f"Factor {i}": f"Factor {i}" for i in range(1, N_FACTORES + 1)}
